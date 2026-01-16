@@ -60,7 +60,7 @@ class ALIKED(nn.Module):
         model_name: str = "aliked-n32",
         device: str = "cuda",
         top_k: int = -1,  # -1 for threshold based mode, >0 for top K mode.
-        scores_th: float = 0.01,
+        scores_th: float = 0.2,
         n_limit: int = 5000,  # Maximum number of keypoints to be detected
         load_pretrained: bool = True,
     ):
