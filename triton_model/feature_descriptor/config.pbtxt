@@ -1,0 +1,31 @@
+name: "feature_descriptor"
+platform: "tensorrt_plan"
+max_batch_size: 0
+
+# Dense descriptor backbone, fp16
+# 输入: 原图 resize 到 512x512, RGB, [0,1], CHW
+# 输出: 稠密特征图 1x256x64x64, 喂给 match_engine_x4 的 features0/features1
+# plan: descriptor_fp16.plan (RTX 4060 Laptop bench: 10ms/image)
+
+input [
+  {
+    name: "image"
+    data_type: TYPE_FP32
+    dims: [ 1, 3, 512, 512 ]
+  }
+]
+
+output [
+  {
+    name: "features"
+    data_type: TYPE_FP32
+    dims: [ 1, 256, 64, 64 ]
+  }
+]
+
+instance_group [
+  {
+    count: 1
+    kind: KIND_GPU
+  }
+]

@@ -1,0 +1,79 @@
+name: "match_engine_x4"
+platform: "onnxruntime_onnx"
+max_batch_size: 0
+
+# ★ 最优方案 (2026-12-03 升级为早停版, 中庸 preset)
+# 官方 release matcher_early_stop_fp16.onnx (94MB, fused MHA + 2/4/6/8 层 If 早停)
+#   + bake_thresholds_early.py (filter=0.1, max_dist=3.0, min_covis=0.2, decay=0.3)
+#   + Triton 24.10 onnxruntime_onnx backend + CUDA EP
+# 实测 4060 Laptop:
+#   高共视 pair : 127ms  224 matches  224/224 RANSAC  (与 baseline 无损)
+#   极弱共视 pair (covis≈0.15): 106ms  layer 8 触发早停, 墙钟 -16%
+#   预估 VPS top-K 场景 matcher 平均墙钟 -15~25%
+# 回滚: 把 1/model.onnx.baseline_backup_20261203 改回 model.onnx 并重启 Triton
+
+input [
+  {
+    name: "features0"
+    data_type: TYPE_FP32
+    dims: [ 1, 256, 64, 64 ]
+  },
+  {
+    name: "features1"
+    data_type: TYPE_FP32
+    dims: [ 1, 256, 64, 64 ]
+  },
+  {
+    name: "kpts0"
+    data_type: TYPE_FP32
+    dims: [ 1, -1, 2 ]
+  },
+  {
+    name: "kpts1"
+    data_type: TYPE_FP32
+    dims: [ 1, -1, 2 ]
+  },
+  {
+    name: "image_size0"
+    data_type: TYPE_FP32
+    dims: [ 1, 2 ]
+  },
+  {
+    name: "image_size1"
+    data_type: TYPE_FP32
+    dims: [ 1, 2 ]
+  }
+  # 4 个 threshold 均在 onnx 层 bake 为常量 (中庸 preset)
+  # filter_threshold=0.1, max_distance_px=3.0, min_covisibility=0.2, early_stop_decay=0.3
+  # 改值: python3 bake_thresholds_early.py <onnx> 后重启 Triton
+]
+
+output [
+  {
+    # matches0[i] = kpts1 的索引 (或 -1 表示无匹配), shape [1, N0]
+    name: "matches0"
+    data_type: TYPE_INT64
+    dims: [ 1, -1 ]
+  },
+  {
+    # 每个 kpts0 匹配的 confidence, 未匹配位置 = 0, shape [1, N0]
+    name: "mscores0"
+    data_type: TYPE_FP32
+    dims: [ 1, -1 ]
+  },
+  {
+    # 整对图像的 covisibility 概率, 0 = 肯定不共视, 1 = 必然共视
+    name: "covisibility_score"
+    data_type: TYPE_FP32
+    dims: [ 1 ]
+  }
+]
+
+instance_group [
+  {
+    count: 1
+    kind: KIND_GPU
+  }
+]
+
+# 不再强制关 ORT 融合 (Triton >= 24.10 的 ORT 1.19 融合是对的)

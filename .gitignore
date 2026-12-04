@@ -1,8 +1,10 @@
-# 权重 / 大二进制
+# 权重 / 大二进制 (triton_model/*/1/model.{onnx,plan} 本地生成, 不入 git)
 flexglue_weights/
 *.onnx
 *.plan
 *.pth
+triton_model/*/1/*
+!triton_model/*/1/.gitkeep
 
 # 上游 clone
 FlexGlue/
