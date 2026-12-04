@@ -176,5 +176,19 @@ def main():
     print(f"Matches found: {len(matches_out)}")
     draw_matches(img0_viz, kpts0_pixel, img1_viz, kpts1_pixel, matches_out, args.viz_path)
 
+    # RANSAC geometric verification (F-matrix MAGSAC, 3px)
+    n_in = 0
+    if len(matches_out) >= 8:
+        pts0 = np.array([kpts0_pixel[i] for i, _ in matches_out], np.float32)
+        pts1 = np.array([kpts1_pixel[j] for _, j in matches_out], np.float32)
+        _, mask = cv2.findFundamentalMat(pts0, pts1, cv2.USAC_MAGSAC, 3.0, 0.999, 10000)
+        if mask is not None:
+            mask = mask.ravel().astype(bool)
+            n_in = int(mask.sum())
+            inlier_pairs = [m for m, k in zip(matches_out, mask) if k]
+            draw_matches(img0_viz, kpts0_pixel, img1_viz, kpts1_pixel,
+                         inlier_pairs, args.viz_path.replace(".jpg", "_inliers.jpg"))
+    print(f"RANSAC (MAGSAC F-mat, 3px): inliers={n_in}/{len(matches_out)}")
+
 if __name__ == "__main__":
     main()

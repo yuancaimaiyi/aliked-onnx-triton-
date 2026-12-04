@@ -1,0 +1,24 @@
+# 权重 / 大二进制
+flexglue_weights/
+*.onnx
+*.plan
+*.pth
+
+# 上游 clone
+FlexGlue/
+lightglue/
+lightglue_dynamo/
+aliked-tensorrt/
+
+# Python 缓存
+__pycache__/
+*.pyc
+
+# 中间产物 / 日志 / 可视化
+*.pkl
+*.log
+keypoints_*.jpg
+keypoints_visualization_*.jpg
+match_*.jpg
+infer_*.jpg
+match_result*.jpg
